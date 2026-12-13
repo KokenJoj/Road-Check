@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Smart Driver Safety</title>
+<meta name="description" content="AI-powered driver fatigue & road safety monitoring — runs in the browser, video never leaves the device.">
+<meta name="theme-color" content="#0d1b26">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="icon.svg" alt="" width="28" height="28"><div><b data-i="app"></b><small data-i="tagline"></small></div></div>
+  <select id="lang" aria-label="Language"></select>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="mon" class="on" data-i="tabMon"></button>
+  <button role="tab" data-tab="dash" data-i="tabDash"></button>
+  <button role="tab" data-tab="test" data-i="tabTest"></button>
+  <button role="tab" data-tab="about" data-i="tabAbout"></button>
+</nav>
+
+<!-- ================= MONITOR ================= -->
+<main id="v-mon" class="view on">
+ <div class="colL">
+  <div id="testPrompt" hidden>
+    <div class="tp-step" id="tpStep"></div>
+    <b id="tpText"></b>
+    <div class="tp-count" id="tpCount"></div>
+    <div class="rbar"><i id="tpBar"></i></div>
+    <button id="tpCancel" class="alt" data-i="t_cancel"></button>
+  </div>
+
+  <div class="cam">
+    <video id="v" playsinline muted></video>
+    <canvas id="ov"></canvas>
+    <div class="badges"><span id="bFps"></span><span id="bLight"></span></div>
+    <div id="camIdle" class="camidle">📷</div>
+  </div>
+
+  <section class="chips">
+    <div class="chip" id="cDriver"><small data-i="st_driver"></small><b>–</b></div>
+    <div class="chip" id="cEyes"><small data-i="st_eyes"></small><b>–</b></div>
+    <div class="chip" id="cYawn"><small data-i="st_yawn"></small><b>–</b></div>
+    <div class="chip" id="cHead"><small data-i="st_head"></small><b>–</b></div>
+  </section>
+
+  <div class="row">
+    <button id="go" class="big" data-i="start"></button>
+  </div>
+  <div class="row">
+    <button id="alarmTest" class="alt" data-i="testAlarm"></button>
+    <button id="camSw" class="alt" data-i="switchCam"></button>
+    <label class="tog"><input type="checkbox" id="ovOn" checked> <span data-i="overlay"></span></label>
+  </div>
+ </div>
+ <div class="colR">
+  <section id="status" class="lv-green" aria-live="assertive">
+    <b id="stT"></b><span id="stS"></span>
+    <div id="stR" class="why"></div>
+  </section>
+
+  <section class="risk">
+    <div class="rnum"><strong id="risk">–</strong><small data-i="riskScore"></small></div>
+    <div class="rbar"><i id="riskBar"></i><span class="z z1"></span><span class="z z2"></span></div>
+    <div class="rsub"><span id="lvName"></span><span><span data-i="fatigue"></span>: <b id="fat">–</b></span></div>
+  </section>
+
+  <section id="summary" class="card" hidden></section>
+
+  <section class="card">
+    <h2 data-i="signals"></h2>
+    <table class="sig">
+      <thead><tr><th>#</th><th data-i="col_signal"></th><th data-i="col_value"></th><th data-i="col_source"></th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td data-i="sig_ear"></td><td id="gEar">–</td><td data-i="src_camera" class="src"></td></tr>
+        <tr><td>2</td><td data-i="sig_perclos"></td><td id="gPerc">–</td><td data-i="src_camera" class="src"></td></tr>
+        <tr><td>3</td><td data-i="sig_mar"></td><td id="gMar">–</td><td data-i="src_camera" class="src"></td></tr>
+        <tr><td>4</td><td data-i="sig_head"></td><td id="gHead">–</td><td data-i="src_camera" class="src"></td></tr>
+        <tr><td>5</td><td data-i="sig_hr"></td><td id="gHr">–</td><td id="gHrSrc" class="src"></td></tr>
+        <tr><td>6</td><td data-i="sig_speed"></td><td id="gSpd">–</td><td id="gSpdSrc" class="src"></td></tr>
+      </tbody>
+    </table>
+    <div class="mini">
+      <span><small data-i="blinkRate"></small><b id="xBlink">–</b></span>
+      <span><small data-i="closedFor"></small><b id="xClosed">–</b></span>
+      <span><small data-i="yawns5"></small><b id="xYawn">–</b></span>
+      <span><small data-i="nods5"></small><b id="xNod">–</b></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 data-i="alertsTitle"></h2>
+    <ul id="alerts" class="log"></ul>
+  </section>
+
+  <details class="card" id="setBox">
+    <summary data-i="settings"></summary>
+    <div class="form">
+      <label><span data-i="limitLbl"></span><input id="limIn" type="number" inputmode="numeric" min="5" max="200" placeholder="90"></label>
+      <label><span data-i="testSpeedLbl"></span><input id="spdIn" type="number" inputmode="numeric" min="0" max="250" placeholder="—"></label>
+      <label><span data-i="hrLbl"></span><input id="hrIn" type="number" inputmode="numeric" min="30" max="220" placeholder="—"></label>
+      <button id="ble" class="alt" data-i="ble"></button>
+    </div>
+    <p class="note" data-i="sensorsNote"></p>
+  </details>
+
+  <details class="card" id="diagBox"><summary data-i="diag"></summary><pre id="diagLog"></pre></details>
+  <p class="note" data-i="privacy"></p>
+ </div>
+</main>
+
+<!-- ================= DASHBOARD ================= -->
+<main id="v-dash" class="view">
+  <section class="kpis">
+    <div class="kpi"><small data-i="d_sessions"></small><b id="kN">0</b></div>
+    <div class="kpi"><small data-i="d_total"></small><b id="kT">0</b></div>
+    <div class="kpi"><small data-i="d_avg"></small><b id="kA">–</b></div>
+    <div class="kpi"><small data-i="d_red"></small><b id="kR">0</b></div>
+  </section>
+  <section class="card">
+    <h2 data-i="d_list"></h2>
+    <div class="tw"><table class="tbl" id="sessTbl"></table></div>
+    <div class="row"><button id="expAll" class="alt" data-i="d_exportAll"></button></div>
+  </section>
+  <section class="card" id="sessDetail" hidden>
+    <h2 id="sdTitle"></h2>
+    <h3 data-i="d_chart"></h3>
+    <canvas id="chart" height="180"></canvas>
+    <div class="row"><button id="sdCsv" class="alt" data-i="d_csv"></button><button id="sdDel" class="alt danger" data-i="d_del"></button></div>
+    <h3 data-i="d_events"></h3>
+    <div class="tw"><table class="tbl" id="evTbl"></table></div>
+  </section>
+  <div class="row"><button id="clearAll" class="alt danger" data-i="d_clear"></button></div>
+</main>
+
+<!-- ================= TESTING ================= -->
+<main id="v-test" class="view">
+  <section class="card">
+    <h2 data-i="t_title"></h2>
+    <p data-i="t_intro"></p>
+    <div class="form">
+      <label><span data-i="t_participant"></span><input id="tP" maxlength="8" placeholder="P01" autocomplete="off"></label>
+      <label><span data-i="t_light"></span><select id="tL"></select></label>
+      <label><span data-i="t_glasses"></span><select id="tG"></select></label>
+      <label><span data-i="t_device"></span><input id="tD" maxlength="40" autocomplete="off"></label>
+    </div>
+    <div class="row"><button id="tStart" class="big" data-i="t_start"></button></div>
+  </section>
+  <section class="card">
+    <h2 data-i="t_agg"></h2>
+    <div class="tw"><table class="tbl" id="aggTbl"></table></div>
+    <p class="note" data-i="t_note"></p>
+  </section>
+  <section class="card">
+    <h2 data-i="t_results"></h2>
+    <div class="tw"><table class="tbl" id="runTbl"></table></div>
+    <div class="row"><button id="tExp" class="alt" data-i="t_export"></button></div>
+  </section>
+</main>
+
+<!-- ================= ABOUT ================= -->
+<main id="v-about" class="view">
+  <section class="card about">
+    <h2 data-i="ab_title"></h2>
+    <p data-i="ab_1"></p>
+    <p data-i="ab_2"></p>
+    <p data-i="ab_3"></p>
+    <p data-i="ab_offline"></p>
+    <p data-i="ab_4"></p>
+    <p class="note">ONE LINK · SIX SIGNALS · THREE WARNING LEVELS · ONE GOAL: SAFER ROADS — <span id="ver"></span></p>
+  </section>
+</main>
+
+<div id="flash" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+/sw.js
+  Cache-Control: no-cache
+/*
+  Permissions-Policy: camera=(self), geolocation=(self), bluetooth=(self)
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
